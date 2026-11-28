@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>梁の曲げ解析</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f0f5f5;
+  --panel: #fff;
+  --ink: #172e37;
+  --muted: #4d6570;
+  --line: #d5e2e3;
+  --teal: #086b61;
+  --teal-pale: #e6f3ef;
+  --blue: #235f9b;
+  --ochre: #995019;
+  --radius: 15px;
+  font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-size: 15px;
+  font-synthesis: none;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.2; letter-spacing: .04em; }
+h2 { font-size: 1.2rem; letter-spacing: .03em; }
+h3 { font-size: 1rem; }
+.wrap { width: min(1480px, calc(100% - 48px)); margin-inline: auto; }
+.masthead { background: #142e36; color: #f5fcfc; border-top: 4px solid #60c3a8; }
+.brand { display: flex; gap: 18px; align-items: center; padding-block: 25px 23px; }
+.brand-mark { width: 51px; height: 51px; border: 1px solid #54847e; border-radius: 13px; display: grid; place-items: center; flex: none; }
+.brand-mark span { width: 29px; height: 5px; background: #8ce0c6; border-radius: 2px; position: relative; }
+.brand-mark span::before, .brand-mark span::after { content: ""; position: absolute; top: 6px; border: 5px solid transparent; border-top: 0; border-bottom-color: #8ce0c6; }
+.brand-mark span::before { left: 0; }
+.brand-mark span::after { right: 0; }
+.brand p { color: #c0d7d7; margin-top: 5px; font-size: .89rem; }
+.nav { background: #fff; border-bottom: 1px solid var(--line); }
+.nav .wrap { display: flex; gap: 20px; }
+.nav button { border: 0; border-radius: 0; border-bottom: 3px solid transparent; padding: 12px 9px 9px; color: var(--muted); background: none; }
+.nav button[aria-current="page"] { border-color: var(--teal); color: var(--teal); }
+main { padding-block: 24px 40px; }
+.workspace { display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); align-items: start; gap: 20px; }
+.stack { display: grid; min-width: 0; gap: 16px; }
+.panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 8px #152e3608; }
+.panel h2 + *, .panel h3 + * { margin-top: 12px; }
+.panel h2 + .muted, .panel h3 + .muted { margin-top: 4px; }
+.panel > * + * { margin-top: 12px; }
+.toolbar, .group-title, .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.actions { justify-content: flex-start; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.wide { grid-column: 1 / -1; }
+label { display: grid; gap: 4px; min-width: 0; font-size: .86rem; font-weight: 600; }
+input, select, button { font: inherit; }
+input:not([type=checkbox]), select { width: 100%; min-width: 0; padding: 7px 8px; border-radius: 8px; border: 1px solid #b7cbce; background: #fff; color: var(--ink); }
+input[type=number] { font-variant-numeric: tabular-nums; }
+button { cursor: pointer; background: #fff; color: var(--teal); font-weight: 650; border: 1px solid #a9c6c1; border-radius: 8px; padding: 6px 12px; }
+button:hover { background: var(--teal-pale); }
+:focus-visible { outline: 3px solid #268eae; outline-offset: 2px; }
+button:disabled { opacity: .52; cursor: default; }
+.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+.primary:hover:not(:disabled) { background: #07574f; }
+.run { width: 100%; padding: 11px 16px; }
+.muted { color: var(--muted); font-size: .86rem; }
+.status { overflow-wrap: anywhere; color: var(--teal); font-size: .87rem; }
+.status:empty { display: none; }
+.error { color: #9f3025; }
+.load-group { border-top: 1px solid var(--line); padding-top: 10px; }
+.load-group button { padding: 3px 8px; font-size: .83rem; }
+.load-row { padding: 9px; margin-top: 8px; background: #f4f8f8; border-radius: 9px; }
+.load-row .fields { margin-top: 6px; gap: 7px; }
+.load-row[data-kind="uniform"] .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.load-row label { font-size: .78rem; }
+.load-row input { padding: 5px; }
+.num { font-variant-numeric: tabular-nums; }
+.sketch, .chart canvas { display: block; width: 100%; }
+.chart { padding: 10px 9px 4px; border: 1px solid var(--line); border-radius: 10px; }
+.chart h3 { margin-left: 5px; }
+.chart canvas { margin-top: 3px; }
+.chart-list { display: grid; gap: 8px; }
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.metric { min-width: 0; padding: 10px; border-radius: 9px; background: #eff6f6; border-left: 3px solid var(--accent); }
+.metric strong { display: block; overflow-wrap: anywhere; font-size: clamp(1rem, 2vw, 1.3rem); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.metric .muted { overflow-wrap: anywhere; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+thead { background: #eff6f6; }
+td { font-variant-numeric: tabular-nums; }
+td a { color: var(--teal); overflow-wrap: anywhere; }
+td.notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.warning { background: #fff2dc; color: #704608; border-radius: 8px; padding: 8px 11px; font-size: .88rem; }
+.save-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.save-form label { flex: 1 1 160px; }
+.save-form button { min-height: 39px; }
+.form-line { display: grid; grid-template-columns: minmax(0, 1fr) 105px; gap: 10px; }
+.check { display: flex; align-items: center; }
+.guide-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.guide-grid > * { margin: 0 !important; }
+.formula { padding: 10px 14px; background: var(--teal-pale); border-radius: 8px; overflow-wrap: anywhere; }
+.reference { color: var(--teal); }
+@media (max-width: 850px) {
+  .workspace, .guide-grid { grid-template-columns: minmax(0, 1fr); }
+  .wrap { width: calc(100% - 30px); }
+}
+@media (max-width: 450px) {
+  .nav .wrap { gap: 4px; }
+  .nav button { font-size: .82rem; padding-inline: 5px; }
+  .panel { padding: 13px; }
+  .summary { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap brand">
+    <div class="brand-mark" aria-hidden="true"><span></span></div>
+    <div><h1>梁の曲げ解析</h1><p>オイラー・ベルヌーイ梁モデルによる静的曲げ解析</p></div>
+  </div>
+</header>
+<nav class="nav" aria-label="画面の切り替え">
+  <div class="wrap">
+    <button type="button" data-page="analysis" aria-controls="analysis" aria-current="page">梁解析</button>
+    <button type="button" data-page="materials" aria-controls="materials">材料管理</button>
+    <button type="button" data-page="guide" aria-controls="guide">線図と梁モデルの解説</button>
+  </div>
+</nav>
+<main class="wrap">
+  <section id="analysis" class="workspace" aria-label="梁解析">
+    <form id="beam-form" class="stack" novalidate>
+      <section class="panel">
+        <div class="toolbar">
+          <h2>梁の設定</h2>
+          <button id="open-case" type="button">JSONを開く</button>
+          <input id="case-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="import-status" class="status" role="status"></p>
+        <div class="fields">
+          <label class="wide">支持条件<select id="support">
+            <option value="cantilever">片持ち梁（左端固定）</option>
+            <option value="simple">両端単純支持梁</option>
+            <option value="fixed">両端固定支持梁</option>
+          </select></label>
+          <label>梁の長さ L [mm]<input id="length" type="number" step="any" value="1000"></label>
+          <label>断面形状<select id="shape">
+            <option value="rectangle">中実矩形</option>
+            <option value="circle">中実円</option>
+          </select></label>
+          <label><span id="width-label">水平幅 b [mm]</span><input id="width" type="number" step="any" value="20"></label>
+          <label id="height-field">鉛直高さ h [mm]<input id="height" type="number" step="any" value="40"></label>
+          <label class="wide">材料<select id="material"></select></label>
+          <label id="modulus-field" class="wide" hidden>ヤング率 E [MPa]<input id="modulus" type="number" step="any" value="205000"></label>
+        </div>
+        <p id="section-info" class="muted num"></p>
+      </section>
+      <section class="panel">
+        <h2>荷重</h2>
+        <p class="muted">位置は左端からの距離です。下向きは正、上向きは負で入力します。</p>
+        <div class="load-group">
+          <div class="group-title"><h3>集中荷重 P</h3><button type="button" id="add-point">集中荷重を追加</button></div>
+          <div id="points"></div>
+        </div>
+        <div class="load-group">
+          <div class="group-title"><h3>等分布荷重 q</h3><button type="button" id="add-uniform">等分布荷重を追加</button></div>
+          <div id="uniforms"></div>
+        </div>
+        <p id="input-error" class="status error" role="status"></p>
+        <button type="submit" class="primary run" id="solve-button">解析する</button>
+      </section>
+    </form>
+    <div class="stack">
+      <section class="panel">
+        <h2>梁と荷重の模式図</h2>
+        <div id="schematic"></div>
+        <p id="schematic-empty" class="muted" hidden>入力が有効になると模式図を表示します。</p>
+      </section>
+      <section id="result" class="panel" aria-labelledby="result-title" hidden>
+        <h2 id="result-title">解析結果</h2>
+        <p id="result-case" class="muted num"></p>
+        <p id="stale" class="warning" role="status" hidden>前回の解析結果を表示中です。現在の入力で「解析する」を押すと更新できます。</p>
+        <div id="summary" class="summary"></div>
+        <div>
+          <h3>支点反力</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th scope="col">支点</th><th scope="col">位置 [mm]</th><th scope="col">鉛直反力 [N]</th><th scope="col">反力モーメント [N·mm]</th></tr></thead>
+            <tbody id="reactions"></tbody>
+          </table></div>
+          <p class="muted">鉛直反力は上向き、反力モーメントは反時計回りが正です。</p>
+        </div>
+        <div id="response" class="chart-list"></div>
+        <p class="muted">丸印は絶対値が最大の位置です。曲げモーメントは下縁引張、たわみは下向きが正です。</p>
+        <p id="stress" class="formula num"></p>
+        <div>
+          <h3>指定位置の値</h3>
+          <label style="max-width: 220px">評価位置 x [mm]<input id="probe" type="number" min="0" step="any"></label>
+          <p id="probe-error" class="status error" role="status"></p>
+          <div class="table-scroll"><table aria-label="指定位置の計算値"><tbody id="probe-values"></tbody></table></div>
+          <p class="muted">曲げひずみは引張が正、圧縮が負です。梁の外側のせん断力は 0 と表示します。</p>
+        </div>
+        <form id="save-case" class="save-form">
+          <label>保存ファイル名<input id="filename" type="text" value="beam-case.json"></label>
+          <button id="save-button" type="submit">解析条件を保存（JSON）</button>
+        </form>
+        <p id="save-status" class="status" role="status"></p>
+      </section>
+    </div>
+  </section>
+  <section id="materials" class="stack" aria-label="材料管理" hidden>
+    <section class="panel">
+      <h2>材料一覧</h2>
+      <p class="muted">材料の追加・削除は、このブラウザーのローカルストレージに保存されます。</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">材料名</th><th scope="col">E [GPa]</th><th scope="col">E [MPa]</th><th scope="col">出典・備考</th></tr></thead>
+        <tbody id="catalog"></tbody>
+      </table></div>
+      <p id="no-materials" class="muted" hidden>登録済みの材料がありません。</p>
+      <p id="storage-error" class="status error" role="status"></p>
+    </section>
+    <div class="guide-grid">
+      <form id="new-material" class="panel" novalidate>
+        <h2>材料を追加</h2>
+        <label>材料名<input id="new-name" type="text"></label>
+        <div class="form-line">
+          <label>ヤング率<input id="new-modulus" type="number" step="any" value="205"></label>
+          <label>単位<select id="new-unit"><option>GPa</option><option>MPa</option></select></label>
+        </div>
+        <label>出典・備考（任意）<input id="new-note" type="text"></label>
+        <button type="submit" class="primary">追加する</button>
+        <p id="add-status" class="status" role="status"></p>
+      </form>
+      <form id="delete-material" class="panel">
+        <h2>材料を削除</h2>
+        <label>削除する材料<select id="delete-choice"></select></label>
+        <label class="check"><input id="delete-confirm" type="checkbox" disabled> 選択した材料の削除を確認</label>
+        <button type="submit" id="delete-button" disabled>削除する</button>
+        <p id="delete-status" class="status" role="status"></p>
+      </form>
+    </div>
+  </section>
+  <section id="guide" class="stack" aria-label="線図と梁モデルの解説" hidden>
+    <section class="panel">
+      <h2>せん断力図・曲げモーメント図の読み方</h2>
+      <p>横軸 x は梁の左端からの距離です。せん断力 V は断面を上下にずらす内力です。下向きの集中荷重 P の位置で V は P だけ下がり、等分布荷重の区間では直線的に変化します。</p>
+      <p>曲げモーメント M が正のとき、下縁は引張、上縁は圧縮です。M の傾きは V に等しく、傾きが正から負、または負から正に変わる位置は M の極値の候補です。</p>
+    </section>
+    <div class="guide-grid">
+      <section class="panel">
+        <h2>例題　中央に集中荷重を受ける単純支持梁</h2>
+        <p>梁長 1,000 mm、矩形断面 20 × 40 mm、ヤング率 205 GPa の梁に、中央で下向きに 1,000 N を加えます。</p>
+        <div id="example-schematic"></div>
+        <ul>
+          <li>左右の支点反力はそれぞれ上向きに 500 N です。</li>
+          <li>中央でせん断力が +500 N から −500 N に変わります。</li>
+          <li>曲げモーメントは両端で 0、中央で最大の 250,000 N·mm です。たわみも中央で最大になります。</li>
+        </ul>
+      </section>
+      <section id="example-response" class="panel chart-list" aria-label="例題の線図"></section>
+    </div>
+    <section class="panel">
+      <h2>オイラー・ベルヌーイ梁モデル</h2>
+      <p>均質な等断面梁の線形弾性、小変形を仮定します。断面は曲げた後も平面を保ち、たわんだ梁の軸に垂直です。せん断変形を無視できる細長い梁に適したモデルです。自重を含める場合は、下向きの等分布荷重として入力します。</p>
+      <p>ヤング率を E、断面二次モーメントを I、分布荷重を q、たわみを v とすると、荷重が連続な区間では次の関係が成り立ちます。</p>
+      <p class="formula">dV/dx = −q(x)　　dM/dx = V(x)　　EI · d²v/dx² = −M(x)</p>
+      <p>固定端ではたわみと傾きが 0、単純支持端ではたわみと曲げモーメントが 0 です。荷重の変化点で梁を区切り、区間ごとの多項式をつないで支持条件を満たします。下縁の曲げひずみは Mc/(EI)、上縁は逆符号です。c は中立軸から断面の上縁または下縁までの距離です。</p>
+      <p>MIT OpenCourseWare の参考資料　<a class="reference" href="https://ocw.mit.edu/courses/3-91-mechanical-behavior-of-plastics-spring-2007/2644ca19e120e81589473d2d2d36a772_12_statics.pdf">せん断力図・曲げモーメント図</a>　<a class="reference" href="https://ocw.mit.edu/courses/2-080j-structural-mechanics-fall-2013/32670f14cec210d98c5c7fe9dbf73eb6_MIT2_080JF13_Lecture4.pdf">梁の構成式</a></p>
+    </section>
+  </section>
+</main>
+<script>
+"use strict";
+
+// The case schema and interval propagation follow beam-analysis (Python).
+const supportNames = {
+  cantilever: "片持ち梁（左端固定）",
+  simple: "両端単純支持梁",
+  fixed: "両端固定支持梁"
+};
+const measures = [
+  { name: "せん断力", symbol: "V", unit: "N", color: "#235f9b" },
+  { name: "曲げモーメント", symbol: "M", unit: "N·mm", color: "#086b61" },
+  { name: "たわみ", symbol: "v", unit: "mm", color: "#995019" }
+];
+const pointFields = [["x", "位置 [mm]"], ["force", "荷重 [N]"]];
+const uniformFields = [["start", "開始 [mm]"], ["end", "終了 [mm]"], ["intensity", "強度 [N/mm]"]];
+const starter = {
+  version: 1, length: 1000, support: "cantilever",
+  section: { shape: "rectangle", width: 20, height: 40 },
+  material_name: "一般構造用圧延鋼 SS400", modulus: 205000,
+  points: [{ x: 1000, force: 1000 }], uniforms: []
+};
+
+function valid(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function positive(value, name) {
+  valid(Number.isFinite(value) && value > 0, `${name}は有限の正数を指定してください。`);
+}
+
+function normalizeCase(data) {
+  valid(data?.version === 1, "対応する解析条件ファイル（バージョン1）を選んでください。");
+  const { length, support, material_name, modulus } = data;
+  const { shape, width, height } = data.section ?? {};
+  positive(length, "梁の長さ");
+  positive(modulus, "ヤング率");
+  valid(Object.hasOwn(supportNames, support), "支持条件が無効です。");
+  valid(shape === "circle" || shape === "rectangle", "断面形状が無効です。");
+  positive(width, shape === "circle" ? "直径" : "水平幅");
+  if (shape === "rectangle") positive(height, "鉛直高さ");
+  valid(typeof material_name === "string" && material_name.trim(), "材料名が空です。");
+  valid(Array.isArray(data.points) && Array.isArray(data.uniforms), "荷重のデータ形式が無効です。");
+  const points = data.points.map((load, index) => {
+    const { x, force } = load ?? {};
+    valid(Number.isFinite(x) && 0 <= x && x <= length && Number.isFinite(force),
+      `集中荷重 P${index + 1} の位置または荷重値が範囲外です。`);
+    return { x, force };
+  });
+  const uniforms = data.uniforms.map((load, index) => {
+    const { start, end, intensity } = load ?? {};
+    valid(Number.isFinite(start) && Number.isFinite(end) && 0 <= start && start < end && end <= length &&
+      Number.isFinite(intensity), `等分布荷重 q${index + 1} は 0 ≤ 開始 < 終了 ≤ 梁長としてください。`);
+    return { start, end, intensity };
+  });
+  return {
+    version: 1, length, support, section: { shape, width, height: shape === "circle" ? null : height },
+    material_name, modulus, points, uniforms
+  };
+}
+
+function sectionProperties({ shape, width, height }) {
+  return shape === "circle"
+    ? { inertia: Math.PI * width ** 4 / 64, fiber: width / 2 }
+    : { inertia: width * height ** 3 / 12, fiber: height / 2 };
+}
+
+function polynomial(coefficients, x) {
+  return coefficients.reduceRight((value, coefficient) => value * x + coefficient, 0);
+}
+
+function derivative(coefficients) {
+  return coefficients.slice(1).map((value, index) => value * (index + 1));
+}
+
+// Split at the derivative's zeros so each sign-changing root lies in a monotone interval.
+function interiorRoots(coefficients) {
+  const terms = coefficients.slice();
+  while (terms.length && terms.at(-1) === 0) terms.pop();
+  if (terms.length <= 1) return [];
+  const scale = terms.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+  const normalized = terms.map(value => value / scale);
+  if (terms.length === 2) {
+    const root = -normalized[0] / normalized[1];
+    return root > 0 && root < 1 ? [root] : [];
+  }
+  const boundaries = [0, ...interiorRoots(derivative(normalized)), 1];
+  const roots = [];
+  for (let index = 1; index < boundaries.length; index += 1) {
+    let left = boundaries[index - 1];
+    let right = boundaries[index];
+    let leftValue = polynomial(normalized, left);
+    const rightValue = polynomial(normalized, right);
+    if (leftValue !== 0 && rightValue !== 0 && Math.sign(leftValue) !== Math.sign(rightValue)) {
+      for (let iteration = 0; iteration < 60; iteration += 1) {
+        const mid = (left + right) / 2;
+        const midValue = polynomial(normalized, mid);
+        if (midValue === 0 || mid === left || mid === right) {
+          left = right = mid;
+          break;
+        }
+        if (Math.sign(midValue) === Math.sign(leftValue)) {
+          left = mid;
+          leftValue = midValue;
+        } else {
+          right = mid;
+        }
+      }
+      roots.push((left + right) / 2);
+    }
+    if (index < boundaries.length - 1 && rightValue === 0) roots.push(boundaries[index]);
+  }
+  return roots;
+}
+
+function sum(values) {
+  let total = 0;
+  let correction = 0;
+  for (const value of values) {
+    const next = total + value;
+    correction += Math.abs(total) >= Math.abs(value) ? (total - next) + value : (value - next) + total;
+    total = next;
+  }
+  return total + correction;
+}
+
+function loadIntervals({ length, points, uniforms }) {
+  const breaks = new Map();
+  function at(x) {
+    if (!breaks.has(x)) breaks.set(x, { forces: [], begins: [], ends: [] });
+    return breaks.get(x);
+  }
+  at(0);
+  at(length);
+  points.forEach(load => at(load.x).forces.push(load.force));
+  uniforms.forEach((load, index) => {
+    at(load.start).begins.push([index, load.intensity]);
+    at(load.end).ends.push(index);
+  });
+  const positions = [...breaks.keys()].sort((a, b) => a - b);
+  const active = new Map();
+  let intensity = 0;
+  const intervals = positions.slice(0, -1).map((start, index) => {
+    const end = positions[index + 1];
+    const event = at(start);
+    if (event.begins.length || event.ends.length) {
+      event.ends.forEach(key => active.delete(key));
+      event.begins.forEach(([key, value]) => active.set(key, value));
+      intensity = sum(active.values());
+    }
+    const h = (end - start) / length;
+    positive(h, "梁長に対する荷重区間の比");
+    return { start, end, h, q: intensity * length, force: end === length ? 0 : sum(at(end).forces) };
+  });
+  return { intervals, leftPoint: sum(at(0).forces), rightPoint: sum(at(length).forces) };
+}
+
+function propagate(state, intervals, scales) {
+  const segments = [];
+  // State units are V, M/L, EI·v/L³ and EI·v′/L². Each curve uses local u ∈ [0, 1].
+  for (const { start, end, h, q, force } of intervals) {
+    const [shear, moment, deflection, slope] = state;
+    const curves = [
+      [shear, -q * h],
+      [moment, shear * h, -q * h ** 2 / 2],
+      [deflection, slope * h, -moment * h ** 2 / 2, -shear * h ** 3 / 6, q * h ** 4 / 24]
+    ];
+    const endSlope = slope - h * (moment + h * (shear / 2 - q * h / 6));
+    state = [polynomial(curves[0], 1) - force, polynomial(curves[1], 1), polynomial(curves[2], 1), endSlope];
+    if (scales) {
+      segments.push({ start, end, curves: curves.map((curve, i) => curve.map(value => value * scales[i])) });
+    }
+  }
+  return { state, segments };
+}
+
+function curveRange(segments, index) {
+  let peak = { value: 0, x: 0 };
+  let min = 0;
+  let max = 0;
+  for (const { start, end, curves } of segments) {
+    const curve = curves[index];
+    const scale = curve.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    if (!scale) continue;
+    const roots = interiorRoots(derivative(curve.map(value => value / scale)));
+    for (const u of [0, ...roots, 1]) {
+      const value = polynomial(curve, u);
+      if (Math.abs(value) > Math.abs(peak.value)) peak = { value, x: u === 1 ? end : start + u * (end - start) };
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  return { ...peak, min, max };
+}
+
+function solve(beam) {
+  const { length, support, section, modulus } = beam;
+  const { inertia, fiber } = sectionProperties(section);
+  const stiffness = modulus * inertia;
+  positive(stiffness, "曲げ剛性 EI");
+  const { intervals, leftPoint, rightPoint } = loadIntervals(beam);
+  const [freeShear, freeMoment, freeDeflection, freeSlope] = propagate([0, 0, 0, 0], intervals).state;
+  let shear, moment, slope = 0;
+  if (support === "cantilever") {
+    shear = rightPoint - freeShear;
+    moment = -freeMoment - shear;
+  } else if (support === "simple") {
+    shear = -freeMoment;
+    moment = 0;
+    slope = -freeDeflection + shear / 6;
+  } else {
+    // Solve deflection and slope equal to zero at the right fixed end.
+    shear = 6 * freeSlope - 12 * freeDeflection;
+    moment = 6 * freeDeflection - 2 * freeSlope;
+  }
+  const { state: [endShear, endMoment], segments } = propagate(
+    [shear, moment, 0, slope], intervals, [1, length, (length / stiffness) * length * length]
+  );
+  const reactions = [{ x: 0, force: shear + leftPoint, moment: support === "simple" ? null : -moment * length }];
+  if (support !== "cantilever") {
+    reactions.push({ x: length, force: rightPoint - endShear, moment: support === "fixed" ? endMoment * length : null });
+  }
+  const rangeMessage = "入力の組み合わせが計算できる数値範囲を超えています。";
+  valid(segments.every(segment => segment.curves.every(curve => curve.every(Number.isFinite))) &&
+    reactions.every(item => Number.isFinite(item.force) && Number.isFinite(item.moment ?? 0)), rangeMessage);
+  const peaks = measures.map((_, index) => curveRange(segments, index));
+  const stress = Math.abs(peaks[1].value) * (fiber / inertia);
+  valid(peaks.every(peak => Number.isFinite(peak.value)) && Number.isFinite(stress) &&
+    Number.isFinite((stress / modulus) * 1e6), rangeMessage);
+  return { beam, stiffness, inertia, fiber, segments, reactions, peaks, stress };
+}
+
+function valuesAt(result, x) {
+  const { beam, segments, fiber, inertia } = result;
+  valid(Number.isFinite(x) && 0 <= x && x <= beam.length, "評価位置は梁の範囲内としてください。");
+  const index = segments.findIndex(segment => x <= segment.end);
+  const { start, end, curves } = segments[index];
+  const u = (x - start) / (end - start);
+  let [shear, moment, deflection] = curves.map(curve => polynomial(curve, u));
+  const left = x === 0 ? 0 : shear;
+  const right = x === beam.length ? 0 : x === end ? segments[index + 1].curves[0][0] : shear;
+  if (x === beam.length) {
+    if (beam.support !== "cantilever") deflection = 0;
+    if (beam.support !== "fixed") moment = 0;
+  }
+  const strain = ((moment * (fiber / inertia)) / beam.modulus) * 1e6;
+  return [left, right, moment, deflection, -strain, strain];
+}
+
+const byId = id => document.getElementById(id);
+const num = (value, digits = 6) => value === 0 ? "0" : Number(value.toPrecision(digits)).toString();
+const storageKey = "beam-analysis-html.materials.v1";
+const jaea = "https://www.jaea.go.jp/04/maisetsu/reference/pdf/JAEA-Technology-2023-021.pdf";
+const oxford = "https://academic.oup.com/view-large/431905449";
+const s45c = "https://fujiwarasangyo.jp/wp-content/uploads/2025/04/41672021f8fcf01a5ef7187fd1d89f46.pdf";
+const defaultMaterials = [
+  ["SS400", starter.material_name, 205000, jaea],
+  ...["S10C", "S20C", "S25C", "S35C", "S45C", "S50C", "S55C"].map(grade =>
+    [grade, `機械構造用炭素鋼 ${grade}`, 205000, `炭素鋼の共通初期値。S45Cの参照資料 ${s45c}`]),
+  ["SUS304", "ステンレス鋼 SUS304", 193000, oxford],
+  ["A5052-H34", "アルミニウム合金 A5052-H34", 70300, oxford],
+  ["A6061-T6", "アルミニウム合金 A6061-T6", 68900, oxford],
+  ["C10100", "無酸素銅 C10100", 115000, oxford]
+].map(([id, name, modulus, note]) => ({ id, name, modulus, note }));
+
+const chartInk = "#324d55";
+const chartGrid = "#dfebed";
+const chartFont = '"Yu Gothic UI", "Meiryo", sans-serif';
+
+function canvasContext(canvas, height) {
+  const width = canvas.clientWidth;
+  if (!width) return null;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.style.height = `${height}px`;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  ctx.font = `12px ${chartFont}`;
+  ctx.textBaseline = "middle";
+  return { ctx, width };
+}
+
+function line(ctx, x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function dot(ctx, x, y, radius) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function xTicks(ctx, length, left, right, top, bottom, width) {
+  const count = width < 420 ? 2 : 4;
+  for (let i = 0; i <= count; i += 1) {
+    const fraction = i / count;
+    const x = left + (right - left) * fraction;
+    ctx.strokeStyle = chartGrid;
+    line(ctx, x, top, x, bottom + 3);
+    ctx.fillStyle = chartInk;
+    ctx.textAlign = "center";
+    ctx.fillText(num(length * fraction, 4), x, bottom + 13);
+  }
+  ctx.textAlign = "right";
+  ctx.fillText("x [mm]", right, bottom + 28);
+}
+
+function drawSchematic(container, beam) {
+  const loads = [
+    ...beam.points.map(({ x, force }, i) => ({
+      start: x, end: x, value: force, color: measures[0].color, label: `P${i + 1} = ${num(force)} N`
+    })),
+    ...beam.uniforms.map(({ start, end, intensity }, i) => ({
+      start, end, value: intensity, color: measures[1].color, label: `q${i + 1} = ${num(intensity)} N/mm`
+    }))
+  ];
+  const rowsPerCanvas = 16;
+  const count = Math.max(1, Math.ceil(loads.length / rowsPerCanvas));
+  while (container.childElementCount > count) container.lastElementChild.remove();
+  while (container.childElementCount < count) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "sketch";
+    canvas.setAttribute("role", "img");
+    container.append(canvas);
+  }
+  [...container.children].forEach((canvas, index) => {
+    const first = index * rowsPerCanvas;
+    const group = loads.slice(first, first + rowsPerCanvas);
+    canvas.setAttribute("aria-label", [supportNames[beam.support], ...group.map(load => load.label)].join("、"));
+    drawSchematicGroup(canvas, beam, group);
+  });
+}
+
+function drawSchematicGroup(canvas, beam, loads) {
+  const context = canvasContext(canvas, 115 + 48 * loads.length);
+  if (!context) return;
+  const { ctx, width } = context;
+  const left = 42;
+  const right = width - 42;
+  const axis = 45 + 48 * loads.length;
+  const px = x => left + (x / beam.length) * (right - left);
+  xTicks(ctx, beam.length, left, right, axis + 26, axis + 35, width);
+  ctx.strokeStyle = chartInk;
+  ctx.lineWidth = 4;
+  line(ctx, left, axis, right, axis);
+  ctx.lineWidth = 1.3;
+
+  function fixed(x, direction) {
+    const wall = x + direction * 12;
+    ctx.fillStyle = "#e6efef";
+    ctx.fillRect(Math.min(x, wall), axis - 15, 12, 30);
+    line(ctx, x, axis - 17, x, axis + 17);
+    for (let y = axis - 15; y <= axis + 9; y += 6) line(ctx, x, y, wall, y + 6);
+  }
+
+  function simple(x, roller) {
+    ctx.beginPath();
+    ctx.moveTo(x, axis);
+    ctx.lineTo(x - 10, axis + 15);
+    ctx.lineTo(x + 10, axis + 15);
+    ctx.closePath();
+    ctx.fillStyle = "#e6efef";
+    ctx.fill();
+    ctx.stroke();
+    const ground = axis + (roller ? 24 : 17);
+    if (roller) {
+      ctx.fillStyle = chartInk;
+      dot(ctx, x - 4, axis + 19, 2);
+      dot(ctx, x + 4, axis + 19, 2);
+    }
+    line(ctx, x - 14, ground, x + 14, ground);
+  }
+
+  if (beam.support === "simple") {
+    simple(left, false);
+    simple(right, true);
+  } else {
+    fixed(left, -1);
+    if (beam.support === "fixed") fixed(right, 1);
+  }
+
+  loads.forEach(({ start, end, value, color, label }, index) => {
+    const from = px(start);
+    const to = px(end);
+    const high = axis - 34 - index * 48;
+    const low = high + 23;
+    const count = start === end ? 0 : Math.max(1, Math.min(10, Math.floor((to - from) / 28)));
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    if (count) {
+      line(ctx, from, high, to, high);
+      ctx.setLineDash([2, 4]);
+      line(ctx, to, low + 3, to, axis - 4);
+    } else {
+      ctx.setLineDash([2, 4]);
+    }
+    line(ctx, from, low + 3, from, axis - 4);
+    ctx.setLineDash([]);
+    for (let i = 0; i <= count; i += 1) {
+      const x = count ? from + (to - from) * i / count : from;
+      if (value === 0) {
+        dot(ctx, x, high + 4, 2);
+      } else {
+        const tip = value > 0 ? low : high;
+        const tail = value > 0 ? high : low;
+        line(ctx, x, tail, x, tip);
+        ctx.beginPath();
+        ctx.moveTo(x, tip);
+        ctx.lineTo(x - 4, tip + Math.sign(tail - tip) * 6);
+        ctx.lineTo(x + 4, tip + Math.sign(tail - tip) * 6);
+        ctx.fill();
+      }
+    }
+    ctx.textAlign = "center";
+    const halfLabel = ctx.measureText(label).width / 2;
+    ctx.fillText(label, Math.max(halfLabel + 2, Math.min(width - halfLabel - 2, (from + to) / 2)), high - 12);
+  });
+}
+
+function drawResponse(canvas, result, index, probeX) {
+  const height = 149;
+  const context = canvasContext(canvas, height);
+  if (!context) return;
+  const { ctx, width } = context;
+  const { beam, peaks, segments } = result;
+  const { color } = measures[index];
+  const yLabel = value => num(value, 4);
+  const peak = peaks[index];
+  const scale = Math.abs(peak.value) || 1;
+  let min = peak.min / scale;
+  let max = peak.max / scale;
+  if (min === max) { min = -1; max = 1; }
+  const ticks = [...new Set([max, 0, min])].sort((a, b) => b - a)
+    .filter((value, i, items) => value === 0 || Math.abs(value) >= .15 * (items[0] - items.at(-1)));
+  const labelWidth = Math.max(...ticks.map(value => ctx.measureText(yLabel(value * scale)).width));
+  const left = Math.max(39, labelWidth + 11);
+  const right = width - 30;
+  const top = 12;
+  const bottom = height - 38;
+  const margin = (max - min) * .10;
+  const py = value => top + ((max + margin - value / scale) / (max - min + 2 * margin)) * (bottom - top);
+  const px = x => left + (x / beam.length) * (right - left);
+  const zero = py(0);
+  xTicks(ctx, beam.length, left, right, top, bottom, width);
+  for (const tick of ticks) {
+    const value = tick * scale;
+    const y = py(value);
+    ctx.strokeStyle = tick === 0 ? "#90a9af" : chartGrid;
+    line(ctx, left, y, right, y);
+    ctx.textAlign = "right";
+    ctx.fillStyle = chartInk;
+    ctx.fillText(yLabel(value), left - 6, y);
+  }
+  let lastY = zero;
+  ctx.strokeStyle = color;
+  for (const { start, end, curves } of segments) {
+    const curve = curves[index];
+    const count = Math.max(4, Math.ceil((end - start) / beam.length * 120));
+    const x = px(start);
+    const y = py(curve[0]);
+    if (index === 0) line(ctx, x, lastY, x, y);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let i = 1; i <= count; i += 1) {
+      const u = i / count;
+      lastY = py(polynomial(curve, u));
+      ctx.lineTo(px(start + (end - start) * u), lastY);
+    }
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.lineTo(px(end), zero);
+    ctx.lineTo(x, zero);
+    ctx.closePath();
+    ctx.fillStyle = `${color}1b`;
+    ctx.fill();
+  }
+  if (index === 0) line(ctx, right, lastY, right, zero);
+
+  if (Number.isFinite(probeX) && probeX >= 0 && probeX <= beam.length) {
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#456a74";
+    ctx.setLineDash([4, 4]);
+    line(ctx, px(probeX), top, px(probeX), bottom);
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle = color;
+  dot(ctx, px(peak.x), py(peak.value), 3.5);
+}
+
+function createCharts(container) {
+  return measures.map(({ name, symbol, unit }) => {
+    const chart = document.createElement("div");
+    chart.className = "chart";
+    const title = document.createElement("h3");
+    title.textContent = `${name}図 ${symbol} [${unit}]`;
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", title.textContent);
+    chart.append(title, canvas);
+    container.append(chart);
+    return canvas;
+  });
+}
+
+const responseCharts = createCharts(byId("response"));
+const exampleCharts = createCharts(byId("example-response"));
+const example = solve({ ...starter, support: "simple", points: [{ x: 500, force: 1000 }] });
+let page = "analysis";
+let draft = null;
+let result = null;
+let snapshot = null;
+let materials = defaultMaterials;
+let redrawId = 0;
+
+function scheduleDraw() {
+  cancelAnimationFrame(redrawId);
+  redrawId = requestAnimationFrame(() => {
+    if (page === "analysis") {
+      if (draft) drawSchematic(byId("schematic"), draft);
+      if (result) responseCharts.forEach((canvas, i) => drawResponse(canvas, result, i, byId("probe").valueAsNumber));
+    } else if (page === "guide") {
+      drawSchematic(byId("example-schematic"), example.beam);
+      exampleCharts.forEach((canvas, i) => drawResponse(canvas, example, i));
+    }
+  });
+}
+
+function status(id, message, error = false) {
+  const element = byId(id);
+  element.textContent = message;
+  element.classList.toggle("error", error);
+}
+
+function readCatalog() {
+  const raw = localStorage.getItem(storageKey);
+  if (raw === null) return defaultMaterials;
+  const entries = JSON.parse(raw);
+  valid(Array.isArray(entries) && entries.every(item => typeof item?.id === "string" &&
+    typeof item.name === "string" && item.name.trim() && Number.isFinite(item.modulus) && item.modulus > 0 &&
+    typeof item.note === "string") && new Set(entries.map(item => item.id)).size === entries.length,
+  "保存した材料データの形式が無効です。");
+  return entries;
+}
+
+function saveCatalog(next) {
+  localStorage.setItem(storageKey, JSON.stringify(next));
+  materials = next;
+  renderCatalog();
+  refreshDraft();
+}
+
+function option(value, label) {
+  return new Option(label, value);
+}
+
+function tableRow(values, rowHeader = false) {
+  const row = document.createElement("tr");
+  values.forEach((value, index) => {
+    const cell = document.createElement(rowHeader && index === 0 ? "th" : "td");
+    if (cell.tagName === "TH") cell.scope = "row";
+    cell.textContent = value;
+    row.append(cell);
+  });
+  return row;
+}
+
+function renderCatalog() {
+  const menu = byId("material");
+  const previous = menu.value;
+  const options = materials.map(item => option(item.id, item.name));
+  options.push(option("direct", "ヤング率を直接入力"));
+  if (snapshot) options.push(option("saved", `${snapshot.material_name}（保存した解析条件）`));
+  menu.replaceChildren(...options);
+  const fallback = previous ? "direct" : materials.find(item => item.id === "SS400")?.id ?? materials[0]?.id ?? "direct";
+  menu.value = options.some(item => item.value === previous) ? previous : fallback;
+  const deleteMenu = byId("delete-choice");
+  const deletePrevious = deleteMenu.value;
+  deleteMenu.replaceChildren(option("", "材料を選択"), ...materials.map(item => option(item.id, item.name)));
+  deleteMenu.value = materials.some(item => item.id === deletePrevious) ? deletePrevious : "";
+  updateDelete(true);
+
+  const rows = materials.map(item => {
+    const row = tableRow([item.name, num(item.modulus / 1000, 9), num(item.modulus, 9), item.note], true);
+    const cell = row.lastElementChild;
+    cell.className = "notes";
+    const reference = [jaea, s45c, oxford].find(url => item.note.endsWith(url));
+    if (reference) {
+      const link = document.createElement("a");
+      link.href = reference;
+      link.textContent = reference;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      cell.replaceChildren(item.note.slice(0, -reference.length), link);
+    }
+    return row;
+  });
+  byId("catalog").replaceChildren(...rows);
+  byId("no-materials").hidden = materials.length > 0;
+}
+
+function updateDelete(reset = false) {
+  const hasMaterial = Boolean(byId("delete-choice").value);
+  const confirm = byId("delete-confirm");
+  if (reset) confirm.checked = false;
+  confirm.disabled = !hasMaterial;
+  byId("delete-button").disabled = !hasMaterial || !confirm.checked;
+}
+
+function loadContainer(kind) {
+  return byId(kind === "point" ? "points" : "uniforms");
+}
+
+function relabelRows(kind) {
+  [...loadContainer(kind).children].forEach((row, index) => {
+    const name = `${kind === "point" ? "P" : "q"}${index + 1}`;
+    row.querySelector("strong").textContent = name;
+    row.querySelector("button").setAttribute("aria-label", `${name} を削除`);
+    row.querySelectorAll("input").forEach(input =>
+      input.setAttribute("aria-label", `${name} ${input.parentElement.firstChild.textContent}`));
+  });
+}
+
+function addLoadRow(kind, load) {
+  const row = document.createElement("div");
+  row.className = "load-row";
+  row.dataset.kind = kind;
+  const heading = document.createElement("div");
+  heading.className = "group-title";
+  const title = document.createElement("strong");
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.textContent = "削除";
+  remove.addEventListener("click", () => {
+    const nextFocus = row.nextElementSibling?.querySelector("button") ??
+      row.previousElementSibling?.querySelector("button") ?? byId(`add-${kind}`);
+    row.remove();
+    relabelRows(kind);
+    refreshDraft();
+    nextFocus.focus();
+  });
+  heading.append(title, remove);
+  const fields = document.createElement("div");
+  fields.className = "fields";
+  for (const [key, labelText] of kind === "point" ? pointFields : uniformFields) {
+    const label = document.createElement("label");
+    const field = document.createElement("input");
+    field.type = "number";
+    field.step = "any";
+    field.dataset.field = key;
+    field.value = load[key];
+    label.append(labelText, field);
+    fields.append(label);
+  }
+  row.append(heading, fields);
+  loadContainer(kind).append(row);
+  return row;
+}
+
+function readLoads(kind) {
+  return [...loadContainer(kind).children].map(row =>
+    Object.fromEntries([...row.querySelectorAll("input")].map(input => [input.dataset.field, input.valueAsNumber])));
+}
+
+function currentMaterial() {
+  const id = byId("material").value;
+  if (id === "direct") return { material_name: "直接入力", modulus: byId("modulus").valueAsNumber };
+  if (id === "saved") return { material_name: snapshot.material_name, modulus: snapshot.modulus };
+  const item = materials.find(material => material.id === id);
+  return { material_name: item.name, modulus: item.modulus };
+}
+
+function refreshDraft() {
+  const shape = byId("shape").value;
+  const width = byId("width").valueAsNumber;
+  const height = byId("height").valueAsNumber;
+  const selected = currentMaterial();
+  byId("width-label").textContent = shape === "circle" ? "直径 d [mm]" : "水平幅 b [mm]";
+  byId("height-field").hidden = shape === "circle";
+  byId("modulus-field").hidden = byId("material").value !== "direct";
+  const { inertia } = sectionProperties({ shape, width, height });
+  const properties = [];
+  if (Number.isFinite(selected.modulus) && selected.modulus > 0) {
+    properties.push(`E = ${num(selected.modulus, 9)} MPa（${num(selected.modulus / 1000, 9)} GPa）`);
+  }
+  if (width > 0 && (shape === "circle" || height > 0) && Number.isFinite(inertia) && inertia > 0) {
+    properties.push(`I = ${num(inertia)} mm⁴`);
+  }
+  byId("section-info").textContent = properties.join("　·　");
+
+  try {
+    draft = normalizeCase({
+      version: 1, length: byId("length").valueAsNumber, support: byId("support").value,
+      section: { shape, width, height }, ...selected, points: readLoads("point"), uniforms: readLoads("uniform")
+    });
+    status("input-error", "");
+  } catch (error) {
+    draft = null;
+    status("input-error", error.message, true);
+  }
+  byId("solve-button").disabled = !draft;
+  byId("schematic").hidden = !draft;
+  byId("schematic-empty").hidden = Boolean(draft);
+  byId("stale").hidden = !result || JSON.stringify(draft) === JSON.stringify(result.beam);
+  scheduleDraw();
+}
+
+function fillInputs(beam) {
+  byId("length").value = beam.length;
+  byId("support").value = beam.support;
+  byId("shape").value = beam.section.shape;
+  byId("width").value = beam.section.width;
+  byId("height").value = beam.section.height ?? 40;
+  byId("modulus").value = beam.modulus;
+  if (snapshot) {
+    renderCatalog();
+    byId("material").value = "saved";
+  }
+  loadContainer("point").replaceChildren();
+  loadContainer("uniform").replaceChildren();
+  beam.points.forEach(load => addLoadRow("point", load));
+  beam.uniforms.forEach(load => addLoadRow("uniform", load));
+  relabelRows("point");
+  relabelRows("uniform");
+  refreshDraft();
+}
+
+function renderProbe() {
+  const x = byId("probe").valueAsNumber;
+  try {
+    const values = valuesAt(result, x);
+    const labels = [
+      "左側のせん断力 [N]", "右側のせん断力 [N]", "曲げモーメント [N·mm]",
+      "たわみ [mm]", "上縁の曲げひずみ [µε]", "下縁の曲げひずみ [µε]"
+    ];
+    byId("probe-values").replaceChildren(...labels.map((label, i) => tableRow([label, num(values[i])], true)));
+    status("probe-error", "");
+  } catch (error) {
+    byId("probe-values").replaceChildren();
+    status("probe-error", error.message, true);
+  }
+  scheduleDraw();
+}
+
+function renderResult(next) {
+  result = next;
+  const { beam, inertia, reactions, peaks, stress } = result;
+  byId("result").hidden = false;
+  byId("stale").hidden = true;
+  byId("result-case").textContent = [
+    supportNames[beam.support], `L = ${num(beam.length, 9)} mm`, beam.material_name,
+    `E = ${num(beam.modulus, 9)} MPa`, `I = ${num(inertia)} mm⁴`
+  ].join("　·　");
+  byId("reactions").replaceChildren(...reactions.map(({ x, force, moment }) =>
+    tableRow([x === 0 ? "左端" : "右端", num(x), num(force), moment === null ? "—" : num(moment)], true)));
+  byId("summary").replaceChildren(...measures.map(({ name, unit, color }, i) => {
+    const card = document.createElement("div");
+    card.className = "metric";
+    card.style.setProperty("--accent", color);
+    const label = document.createElement("span");
+    label.textContent = `${name}の最大値`;
+    const value = document.createElement("strong");
+    value.textContent = `${num(peaks[i].value)} ${unit}`;
+    const position = document.createElement("span");
+    position.className = "muted num";
+    position.textContent = `x = ${num(peaks[i].x)} mm`;
+    card.append(label, value, position);
+    return card;
+  }));
+  byId("stress").textContent = `最大曲げ応力の大きさ　${num(stress)} MPa　（x = ${num(peaks[1].x)} mm）`;
+  byId("probe").max = beam.length;
+  byId("probe").value = beam.length / 2;
+  renderProbe();
+  status("save-status", "");
+}
+
+function filename() {
+  let name = byId("filename").value.trim() || "beam-case.json";
+  if (!name.toLowerCase().endsWith(".json")) name += ".json";
+  const stem = name.split(".")[0].trimEnd();
+  const hasControl = Array.from(name).some(character => character.charCodeAt(0) < 32);
+  valid(!hasControl && !/[<>:"/\\|?*]/u.test(name) && !/^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])$/iu.test(stem),
+    "Windowsで使えるファイル名を、保存先のパスを含めずに入力してください。");
+  return name;
+}
+
+byId("beam-form").addEventListener("input", refreshDraft);
+byId("beam-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!draft) return;
+  try {
+    renderResult(solve(draft));
+  } catch (error) {
+    status("input-error", `解析できませんでした。${error.message}`, true);
+  }
+});
+
+for (const kind of ["point", "uniform"]) {
+  byId(`add-${kind}`).addEventListener("click", () => {
+    const length = Math.max(0, byId("length").valueAsNumber || 0);
+    const load = kind === "point" ? { x: length / 2, force: 1000 } : { start: 0, end: length, intensity: 1 };
+    const row = addLoadRow(kind, load);
+    relabelRows(kind);
+    refreshDraft();
+    row.querySelector("input").focus();
+  });
+}
+
+byId("open-case").addEventListener("click", () => byId("case-file").click());
+byId("case-file").addEventListener("change", async event => {
+  const [file] = event.target.files;
+  if (!file) return;
+  byId("open-case").disabled = true;
+  try {
+    const beam = normalizeCase(JSON.parse(await file.text()));
+    const next = solve(beam);
+    snapshot = beam;
+    fillInputs(beam);
+    renderResult(next);
+    status("import-status", `${file.name} を読み込みました。`);
+  } catch (error) {
+    const message = error instanceof SyntaxError ? "JSONの形式が無効です。" : error.message;
+    status("import-status", `解析条件を読み込めませんでした。${message}`, true);
+  } finally {
+    event.target.value = "";
+    byId("open-case").disabled = false;
+  }
+});
+
+byId("save-case").addEventListener("submit", event => {
+  event.preventDefault();
+  try {
+    const name = filename();
+    const blob = new Blob([`${JSON.stringify(result.beam, null, 2)}\n`], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    status("save-status", `${name} のダウンロードを開始しました。`);
+  } catch (error) {
+    status("save-status", error.message, true);
+  }
+});
+byId("probe").addEventListener("input", renderProbe);
+
+byId("new-material").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = byId("new-name").value.trim();
+  const modulus = byId("new-modulus").valueAsNumber * (byId("new-unit").value === "GPa" ? 1000 : 1);
+  const note = byId("new-note").value.trim();
+  try {
+    valid(name, "材料名を入力してください。");
+    positive(modulus, "ヤング率");
+    const current = readCatalog();
+    valid(!current.some(item => item.name.toLowerCase() === name.toLowerCase()), "同じ名前の材料が既に登録されています。");
+    const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    saveCatalog([...current, { id, name, modulus, note }]);
+    event.target.reset();
+    status("add-status", `${name} を追加しました。`);
+  } catch (error) {
+    status("add-status", `材料を追加できませんでした。${error.message}`, true);
+  }
+});
+
+byId("delete-choice").addEventListener("change", () => {
+  updateDelete(true);
+  status("delete-status", "");
+});
+byId("delete-confirm").addEventListener("change", () => updateDelete());
+byId("delete-material").addEventListener("submit", event => {
+  event.preventDefault();
+  if (byId("delete-button").disabled) return;
+  try {
+    const current = readCatalog();
+    const id = byId("delete-choice").value;
+    const selected = current.find(item => item.id === id);
+    saveCatalog(current.filter(item => item.id !== id));
+    status("delete-status", selected ? `${selected.name} を削除しました。` : "この材料はすでに削除されています。");
+  } catch (error) {
+    status("delete-status", `材料を削除できませんでした。${error.message}`, true);
+  }
+});
+
+function restoreCatalog() {
+  try {
+    materials = readCatalog();
+    status("storage-error", "");
+  } catch (error) {
+    status("storage-error", `保存した材料一覧にアクセスできませんでした。${error.message}`, true);
+  }
+  renderCatalog();
+}
+
+window.addEventListener("storage", event => {
+  if (event.key === storageKey || event.key === null) {
+    restoreCatalog();
+    refreshDraft();
+  }
+});
+
+const navigation = document.querySelectorAll("[data-page]");
+navigation.forEach(button => {
+  button.addEventListener("click", () => {
+    page = button.dataset.page;
+    navigation.forEach(item => {
+      const active = item === button;
+      byId(item.dataset.page).hidden = !active;
+      if (active) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    scheduleDraw();
+  });
+});
+window.addEventListener("resize", scheduleDraw);
+restoreCatalog();
+fillInputs(starter);
+renderResult(solve(draft));
+</script>
+</body>
+</html>
